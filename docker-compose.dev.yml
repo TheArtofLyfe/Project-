@@ -1,0 +1,34 @@
+# Development overlay: hot reloading for both services.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+#   Frontend  http://localhost:5173   (Vite dev server, HMR)
+#   API       http://localhost:8000   (uvicorn --reload)
+
+services:
+  api:
+    image: healthcare-dashboard-api:dev
+    build:
+      target: dev
+    command: ['uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', '8000', '--reload']
+    volumes:
+      # Source is mounted, so edits restart uvicorn without rebuilding the image.
+      - ./backend:/app
+    environment:
+      LOG_LEVEL: DEBUG
+      CORS_ORIGINS: http://localhost:5173,http://localhost:8080
+
+  web:
+    image: healthcare-dashboard-web:dev
+    build:
+      target: dev
+    # Replaces the production mapping (8080:80) instead of adding to it.
+    ports: !override
+      - '${VITE_HOST_PORT:-5173}:5173'
+    volumes:
+      - ./frontend:/app
+      # Keep the image's node_modules: the host tree may hold different binaries.
+      - /app/node_modules
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+      VITE_USE_POLLING: 'true'

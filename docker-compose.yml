@@ -1,0 +1,75 @@
+# Full stack: PostgreSQL + FastAPI + the built React frontend.
+#
+#   cp .env.example .env && docker compose up --build
+#
+#   Frontend  http://localhost:8080
+#   API docs  http://localhost:8000/docs
+#
+# Every value below has a working default, so the stack also starts without a
+# .env file. For hot reloading during development see docker-compose.dev.yml.
+
+name: healthcare-dashboard
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare}
+      POSTGRES_DB: ${POSTGRES_DB:-healthcare}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      # Published on a non-default host port to avoid clashing with a local
+      # PostgreSQL installation.
+      - '${POSTGRES_HOST_PORT:-55432}:5432'
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-healthcare} -d ${POSTGRES_DB:-healthcare}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    # Tagged per target so the dev overlay cannot overwrite this image.
+    image: healthcare-dashboard-api:prod
+    build:
+      context: ./backend
+      target: prod
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: >-
+        postgresql+asyncpg://${POSTGRES_USER:-healthcare}:${POSTGRES_PASSWORD:-healthcare}@db:5432/${POSTGRES_DB:-healthcare}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      AUTO_SEED: ${AUTO_SEED:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${API_HOST_PORT:-8000}:8000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: healthcare-dashboard-web:prod
+    build:
+      context: ./frontend
+      target: prod
+      args:
+        # Baked into the bundle at build time: the browser, not the container,
+        # calls the API, so this must be a URL reachable from the host.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    restart: unless-stopped
+    ports:
+      - '${WEB_HOST_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  postgres-data:
