@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+/* Tailwind v4 defaults to a media-query dark mode; this app toggles a class so the
+   user can override the system preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+
+  /* Semantic surface + text tokens, redefined for dark mode below. */
+  --color-canvas: oklch(0.985 0.003 247);
+  --color-surface: oklch(1 0 0);
+  --color-surface-muted: oklch(0.97 0.004 247);
+  --color-border-subtle: oklch(0.92 0.005 247);
+  --color-ink: oklch(0.23 0.015 255);
+  --color-ink-muted: oklch(0.52 0.015 255);
+
+  /* Brand: a calm clinical teal-blue. */
+  --color-brand-50: oklch(0.97 0.02 210);
+  --color-brand-100: oklch(0.93 0.04 210);
+  --color-brand-500: oklch(0.63 0.11 215);
+  --color-brand-600: oklch(0.55 0.11 218);
+  --color-brand-700: oklch(0.45 0.1 220);
+
+  /* Status palette, used by badges and the status chart. */
+  --color-status-active: oklch(0.62 0.13 160);
+  --color-status-inactive: oklch(0.65 0.02 255);
+  --color-status-critical: oklch(0.6 0.19 22);
+  --color-status-discharged: oklch(0.64 0.12 265);
+
+  --radius-card: 0.875rem;
+}
+
+/* Dark theme overrides. */
+.dark {
+  --color-canvas: oklch(0.18 0.012 255);
+  --color-surface: oklch(0.22 0.014 255);
+  --color-surface-muted: oklch(0.26 0.015 255);
+  --color-border-subtle: oklch(0.32 0.016 255);
+  --color-ink: oklch(0.96 0.004 247);
+  --color-ink-muted: oklch(0.72 0.012 255);
+
+  --color-brand-50: oklch(0.3 0.04 215);
+  --color-brand-100: oklch(0.35 0.06 215);
+  --color-brand-500: oklch(0.7 0.11 215);
+  --color-brand-600: oklch(0.76 0.1 215);
+  --color-brand-700: oklch(0.84 0.08 215);
+
+  --color-status-active: oklch(0.72 0.13 160);
+  --color-status-inactive: oklch(0.72 0.02 255);
+  --color-status-critical: oklch(0.7 0.17 22);
+  --color-status-discharged: oklch(0.74 0.11 265);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border-subtle);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Visible, consistent focus ring for keyboard users. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-subtle) transparent;
+  }
+}
